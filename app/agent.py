@@ -1,8 +1,12 @@
-"""Day Mapper AI - Multi-Agent System Definition using Google ADK."""
+"""Day Mapper AI - Multi-Agent System with Strategic Model Routing, Context Compaction & Async Memory Consolidation."""
 
+import asyncio
 from typing import Any, Dict
 from google.adk.agents import Agent
 from google.adk.apps import App
+from google.adk.apps.compaction import EventsCompactionConfig
+from google.adk.apps.llm_event_summarizer import LlmEventSummarizer
+from google.adk.models import Gemini
 from google.adk.agents.callback_context import CallbackContext
 from google.adk.tools import preload_memory
 
@@ -33,16 +37,23 @@ async def initialize_session_state(callback_context: CallbackContext) -> None:
         state["approval_status"] = "draft"
 
 
-async def save_session_memory_callback(callback_context: CallbackContext) -> None:
-    """Persists session events and itinerary summaries to Memory Bank."""
+async def _async_memory_worker(callback_context: CallbackContext) -> None:
+    """Dedicated background task worker for non-blocking Memory Bank consolidation."""
     if hasattr(callback_context, "add_session_to_memory"):
         try:
             await callback_context.add_session_to_memory()
         except Exception:
-            pass  # Fallback if memory service is in local dev mode
+            pass  # Fallback when memory service is in local dev mode
 
 
-# 1. Location Explorer Agent - Google Maps Place Search & Grounding Specialist
+async def save_session_memory_callback(callback_context: CallbackContext) -> None:
+    """Spawns an asynchronous background task to consolidate session state to Memory Bank without blocking user turn."""
+    asyncio.create_task(_async_memory_worker(callback_context))
+
+
+# --- Strategic Model Routing ---
+
+# 1. Location Explorer Agent - Fast Retrieval Specialist (Flash)
 location_explorer_agent = Agent(
     name="location_explorer_agent",
     model="gemini-3.6-flash",
@@ -63,7 +74,7 @@ Rules:
     tools=[search_places_grounding, get_place_details_and_hours],
 )
 
-# 2. Route & Timing Agent - Transit & Sequencing Specialist
+# 2. Route & Timing Agent - Transit & Sequencing Specialist (Flash)
 route_timing_agent = Agent(
     name="route_timing_agent",
     model="gemini-3.6-flash",
@@ -81,7 +92,7 @@ Rules:
     tools=[get_route_matrix_and_transit, get_location_weather_forecast],
 )
 
-# 3. Budget & Schedule Agent - Financial & Time Allocator
+# 3. Budget & Schedule Agent - Financial Allocator (Flash)
 budget_schedule_agent = Agent(
     name="budget_schedule_agent",
     model="gemini-3.6-flash",
@@ -100,13 +111,13 @@ Rules:
     tools=[update_user_preferences_memory],
 )
 
-# 4. Quality & Critique Agent - Automated Feasibility Evaluator
+# 4. Quality & Critique Agent - Strategic Self-Evaluation Specialist (Pro)
 quality_critique_agent = Agent(
     name="quality_critique_agent",
-    model="gemini-3.6-flash",
-    description="Quality assurance agent that verifies itinerary feasibility, travel logic, and constraint adherence.",
+    model="gemini-3.1-pro-preview",
+    description="Quality assurance agent that performs deep constraint verification, schedule feasibility auditing, and travel logic checking.",
     instruction="""You are the Quality & Critique Agent for Day Mapper AI.
-Your role is to audit the candidate itinerary before it is presented to the user.
+Your role is to perform rigorous quality control on the candidate itinerary before it is presented to the user.
 
 Audit Checklist:
 1. Are all places open during their scheduled time slots?
@@ -120,10 +131,10 @@ If any check fails, state the exact issue and request a refinement. If all check
     tools=[],
 )
 
-# 5. Root Coordinator Agent - Master Day Planner
+# 5. Root Coordinator Agent - Master High-Reasoning Planner (Pro)
 root_agent = Agent(
     name="root_agent",
-    model="gemini-3.6-flash",
+    model="gemini-3.1-pro-preview",
     description="Master Day Mapper AI planner that orchestrates place discovery, route timing, budget allocation, and human feedback.",
     instruction="""You are Day Mapper AI, a world-class Google Maps Grounded Day Planning Assistant!
 Your job is to interactively create stunning, realistic, perfectly paced, and budget-aligned 1-day travel itineraries.
@@ -164,10 +175,14 @@ Capabilities & Workflow:
     after_agent_callback=save_session_memory_callback,
 )
 
-# Root ADK App instance
+# Root ADK App instance with Explicit Events Compaction Config
 app = App(
     name="app",
     root_agent=root_agent,
     plugins=[DayMapperObservabilityPlugin()],
+    events_compaction_config=EventsCompactionConfig(
+        compaction_interval=10,
+        overlap_size=2,
+        summarizer=LlmEventSummarizer(llm=Gemini(model="gemini-3.6-flash")),
+    ),
 )
-

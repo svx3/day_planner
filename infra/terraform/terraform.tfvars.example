@@ -1,0 +1,5 @@
+project_id        = "retail-431118"
+region            = "us-central1"
+service_name      = "day-planner-agent"
+container_image   = "us-central1-docker.pkg.dev/retail-431118/agent-repo/day-planner:latest"
+logs_bucket_name  = "retail-431118-day-planner-telemetry"

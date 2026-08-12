@@ -1,4 +1,4 @@
-"""Unit tests for Day Mapper AI custom tools."""
+"""Unit tests verifying Pydantic models, guided error handling, PII redaction, and structured logging."""
 
 import pytest
 from app.tools import (
@@ -8,6 +8,7 @@ from app.tools import (
     get_location_weather_forecast,
     update_user_preferences_memory,
 )
+from app.observability import PiiRedactor, get_structured_logger
 
 
 class MockToolContext:
@@ -15,7 +16,7 @@ class MockToolContext:
         self.state = {}
 
 
-def test_search_places_grounding():
+def test_search_places_grounding_pydantic_schema():
     ctx = MockToolContext()
     result = search_places_grounding(
         location="San Francisco, CA",
@@ -28,12 +29,12 @@ def test_search_places_grounding():
 
     assert result["status"] == "success"
     assert result["location"] == "San Francisco, CA"
+    assert isinstance(result["places"], list)
     assert len(result["places"]) > 0
     first_place = result["places"][0]
-    assert "name" in first_place
-    assert "address" in first_place
-    assert "maps_url" in first_place
-    assert "https://www.google.com/maps/search/" in first_place["maps_url"]
+    assert "place_id" in first_place
+    assert "estimated_cost_usd" in first_place
+    assert "dietary_options" in first_place
 
 
 def test_get_route_matrix_and_transit():
@@ -84,3 +85,20 @@ def test_update_user_preferences_memory():
     assert ctx.state["user:dietary_restrictions"] == "vegetarian"
     assert ctx.state["user:pace"] == "relaxed"
     assert ctx.state["user:daily_budget_usd"] == 200.0
+
+
+def test_pii_redactor_mechanism():
+    sensitive_data = {
+        "user_email": "traveler@example.com",
+        "phone": "+1-415-555-0199",
+        "card": "4111-1111-1111-1111",
+        "secret": "AIzaSyD-MockApiKey123456789",
+        "normal_text": "San Francisco travel plan",
+    }
+
+    sanitized = PiiRedactor.sanitize(sensitive_data)
+    assert sanitized["user_email"] == "[REDACTED_EMAIL]"
+    assert sanitized["phone"] == "[REDACTED_PHONE]"
+    assert sanitized["card"] == "[REDACTED_CARD]"
+    assert sanitized["secret"] == "[REDACTED_SECRET]"
+    assert sanitized["normal_text"] == "San Francisco travel plan"
