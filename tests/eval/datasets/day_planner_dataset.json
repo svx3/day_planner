@@ -1,0 +1,37 @@
+{
+  "eval_cases": [
+    {
+      "eval_case_id": "sf_vegan_tech_tour",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Plan a full day trip in San Francisco, CA focusing on tech landmarks, scenic vistas, and authentic vegan food. My daily budget is $150 and my preferred pace is moderate. Include Google Maps directions links."
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "tokyo_anime_street_food",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Plan a 1-day itinerary in Shinjuku & Akihabara, Tokyo for anime culture and street food. My budget is $100 and dietary restriction is vegetarian. Make it a relaxed pace."
+          }
+        ]
+      }
+    },
+    {
+      "eval_case_id": "paris_art_museum_day",
+      "prompt": {
+        "role": "user",
+        "parts": [
+          {
+            "text": "Plan a day in Paris, France focused on impressionist art and scenic river walks. Budget is $200 and pace is packed. Check opening hours and transit times between stops."
+          }
+        ]
+      }
+    }
+  ]
+}

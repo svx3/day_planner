@@ -1,0 +1,17 @@
+metrics_to_run:
+  - custom_response_quality
+  - itinerary_feasibility_judge
+  - agent_turn_count
+
+custom_metrics:
+  - name: custom_response_quality
+    custom_function_file: response_quality.py
+
+  - name: itinerary_feasibility_judge
+    custom_function_file: itinerary_judge.py
+
+  - name: agent_turn_count
+    custom_function: |
+      def evaluate(instance):
+          turns = (instance.get("agent_data") or {}).get("turns", [])
+          return {'score': len(turns)}
